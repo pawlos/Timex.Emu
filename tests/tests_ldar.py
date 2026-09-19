@@ -11,7 +11,7 @@ class tests_ldar(unittest.TestCase):
         cpu = CPU(ROM(b'\xed\x5f'))
         cpu.R = 0x11
         cpu.readOp()
-        self.assertEqual(0x11, cpu.A)
+        self.assertEqual(0x13, cpu.A)  # R bumped by ED and 5F fetches
 
     def test_ldar_takes_2_m_cycles(self):
         cpu = CPU(ROM(b'\xed\x5f'))

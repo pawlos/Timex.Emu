@@ -170,7 +170,7 @@ class Spectrum128Machine:
             if not cpu.halted:
                 cpu.readOp()
             else:
-                cpu.m_cycles, cpu.t_states = 1, 4
+                cpu.haltStep()
             cpu._checkInterrupts()
             if cpu.tstates >= TSTATES_PER_FRAME:
                 cpu.tstates -= TSTATES_PER_FRAME

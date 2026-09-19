@@ -243,10 +243,21 @@ class CPU(object):
     def generateInterrupt(self):
         self._interruptPending = True
 
+    def incR(self):
+        # Every M1 (opcode fetch) cycle bumps the lower 7 bits of R;
+        # bit 7 only changes via LD R,A.
+        self.r = (self.r & 0x80) | ((self.r + 1) & 0x7F)
+
+    def haltStep(self):
+        # While halted the CPU keeps executing NOPs (one M1 each).
+        self.incR()
+        self.m_cycles, self.t_states = 1, 4
+
     def readOp(self):
         self.prev_pc = self.PC
         pc = self.prev_pc
         opcode = self.ram[pc]
+        self.incR()
         handler = self.baseTable[opcode]
         if handler is None:
             self._missingOpcode(pc, opcode)
@@ -259,6 +270,7 @@ class CPU(object):
     def _dispatchPrefix(self, table, pc, prefix_opcode):
         sub = self.ram[pc]
         self.pc += 1
+        self.incR()
         fullOpcode = (prefix_opcode << 8) + sub
         try:
             handler = table[sub]
@@ -315,7 +327,7 @@ class CPU(object):
             self.ram[self.SP] = self.pc >> 8
             self.SP -= 1
             self.ram[self.SP] = Bits.limitTo8Bits(self.pc)
-            self.R += 1
+            self.incR()
             if self.im == 0 or self.im == 1:
                 self.PC = 0x0038
             elif self.im == 2:
@@ -331,5 +343,5 @@ class CPU(object):
             if not self.halted:
                 self.readOp()
             else:
-                self.m_cycles, self.t_states = 1, 4
+                self.haltStep()
             self._checkInterrupts()
