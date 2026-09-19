@@ -15,10 +15,17 @@ class TapeBlock:
 
 
 class TapeFile:
-    def __init__(self, filename):
+    def __init__(self, filename=None):
         self.blocks = []
         self.position = 0
-        self._parse(filename)
+        if filename is not None:
+            self._parse(filename)
+
+    @classmethod
+    def from_blocks(cls, blocks):
+        tape = cls()
+        tape.blocks = list(blocks)
+        return tape
 
     def _parse(self, filename):
         with open(filename, 'rb') as f:
@@ -47,3 +54,14 @@ class TapeFile:
 
     def rewind(self):
         self.position = 0
+
+
+def open_tape(params):
+    """Tape for --bas (tokenized on the fly) or --tape, else None."""
+    if params.get('bas'):
+        from basic import bas_tape
+        return bas_tape(params['bas'], autorun=params.get('bas_autorun'),
+                        tokens_128=params.get('machine') == 'spectrum128')
+    if params.get('tape'):
+        return TapeFile(params['tape'])
+    return None

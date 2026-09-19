@@ -19,7 +19,7 @@ from beeper import Beeper
 from joystick import Joystick
 from banked_ram import BankedRAM, PAGE_SIZE
 from known_addresses import LD_BYTES
-from tape import TapeFile
+from tape import open_tape
 from tape_loader import TapeLoader
 from tape_pulser import TapePulser, mix_ear_into_kb
 from ay8910 import AY8910
@@ -293,8 +293,8 @@ def factory(params, debugger):
 
     tape_loader = None
     tape_pulser = None
-    if params['tape'] is not None:
-        tape = TapeFile(params['tape'])
+    tape = open_tape(params)
+    if tape is not None:
         if params['tape_mode'] == 'pulse':
             tape_pulser = TapePulser(tape)
         else:

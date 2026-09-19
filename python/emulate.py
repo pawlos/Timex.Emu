@@ -5,6 +5,7 @@ import getopt
 
 from debugger import Debugger
 from snapshot import load_z80
+from basic import BasicSyntaxError
 from machines import MACHINES
 
 
@@ -22,6 +23,8 @@ def usage():
     print('  --scale=N              display scale (default 2)')
     print('  --tape=<file>          .tap file to load')
     print('  --tape-mode=trap|pulse tape emulation strategy (default trap)')
+    print('  --bas=<file>           BASIC listing (text) to load with LOAD ""')
+    print('  --bas-autorun=N        with --bas: RUN from line N after loading')
     print('  --z80=<file>           .z80 snapshot to load')
     print('  --no-display           run headless (no pygame window)')
     print('  --debug                periodic PC/register logging')
@@ -42,6 +45,8 @@ def parse_args(argv):
                                 "scale=",
                                 "tape=",
                                 "tape-mode=",
+                                "bas=",
+                                "bas-autorun=",
                                 "z80=",
                                 "debug",
                                 "help"])
@@ -59,6 +64,8 @@ def parse_args(argv):
         'scale': 2,
         'tape': None,
         'tape_mode': 'trap',
+        'bas': None,
+        'bas_autorun': None,
         'z80': None,
         'debug': False,
     }
@@ -100,6 +107,14 @@ def parse_args(argv):
                 sys.exit(1)
             params['tape_mode'] = value
             print(f'[+] Tape mode: {value}')
+        elif name == '--bas':
+            params['bas'] = value
+            print(f'[+] BASIC file: {value}')
+        elif name == '--bas-autorun':
+            if not value.isdigit() or int(value) > 9999:
+                print(f"[!] --bas-autorun must be a line number 0-9999, got {value!r}")
+                sys.exit(1)
+            params['bas_autorun'] = int(value)
         elif name == '--z80':
             params['z80'] = value
             print(f'[+] Z80 snapshot: {value}')
@@ -112,6 +127,12 @@ def parse_args(argv):
         elif name == '--help':
             usage()
             sys.exit()
+    if params['bas'] is not None and params['tape'] is not None:
+        print('[!] --bas and --tape cannot be used together')
+        sys.exit(1)
+    if params['bas_autorun'] is not None and params['bas'] is None:
+        print('[!] --bas-autorun needs --bas')
+        sys.exit(1)
     return params
 
 
@@ -131,6 +152,9 @@ def main(argv=None):
         cpu, machine = MACHINES[params['machine']](params, debugger)
     except FileNotFoundError as e:
         print(f"[!] File not found: {e.filename}")
+        sys.exit(1)
+    except BasicSyntaxError as e:
+        print(f"[!] {params['bas']}: {e}")
         sys.exit(1)
 
     start_pc = params['startAt']

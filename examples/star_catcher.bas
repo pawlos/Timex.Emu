@@ -1,0 +1,76 @@
+10 REM *** STAR CATCHER ***
+20 REM Demo for --bas loading. Keys: O = left, P = right, Q = quit
+25 REM (key waits use INKEY$: PAUSE 0 returns at once after an INKEY$ game)
+30 DEF FN r(n)=INT (RND*n)
+40 LET hi=0
+50 GO SUB 8000: REM define graphics
+60 GO SUB 7000: REM title screen
+100 REM --- new game ---
+110 BORDER 1: PAPER 0: INK 7: CLS
+120 LET score=0: LET lives=3: LET px=15: LET f=0: LET sp=3
+130 PLOT 0,7: DRAW 255,0
+140 GO SUB 6000
+150 LET sx=FN r(30)+1: LET sy=2
+200 REM --- main loop ---
+210 LET k$=INKEY$
+220 IF (k$="o" OR k$="O") AND px>0 THEN PRINT AT 20,px;" ";: LET px=px-1
+230 IF (k$="p" OR k$="P") AND px<31 THEN PRINT AT 20,px;" ";: LET px=px+1
+235 IF k$="q" OR k$="Q" THEN GO TO 900
+240 PRINT AT 20,px; INK 5;CHR$ 144
+250 LET f=f+1: IF f<sp THEN GO TO 210
+260 LET f=0
+270 PRINT AT sy,sx;" "
+280 LET sy=sy+1
+290 IF sy=20 THEN GO TO 400
+300 PRINT AT sy,sx; INK 6; BRIGHT 1;CHR$ 145
+310 GO TO 210
+400 REM --- star reached the ground ---
+410 IF sx=px THEN GO TO 500
+420 LET lives=lives-1: BEEP 0.2,-10
+430 GO SUB 6000
+440 IF lives=0 THEN GO TO 900
+450 GO TO 150
+500 LET score=score+10: BEEP 0.05,20: BEEP 0.05,24
+510 LET sp=3-INT (score/50): IF sp<1 THEN LET sp=1
+520 GO SUB 6000
+530 GO TO 150
+900 REM --- game over ---
+905 PRINT AT sy,sx;" "
+910 IF score>hi THEN LET hi=score
+920 GO SUB 6000
+930 PRINT AT 10,10; FLASH 1;" GAME OVER "
+940 RESTORE 9100: FOR n=1 TO 3: READ p,d: BEEP d,p: NEXT n
+950 PRINT AT 12,3;"Any key = replay, Q = quit"
+960 IF INKEY$<>"" THEN GO TO 960
+965 LET k$=INKEY$: IF k$="" THEN GO TO 965
+967 IF k$="q" OR k$="Q" THEN GO TO 9900
+970 GO TO 100
+6000 REM --- status line ---
+6010 PRINT AT 0,0; INK 4;"SCORE ";score;"  "; AT 0,12; INK 6;"HI ";hi; AT 0,23; INK 2;"LIVES ";lives
+6020 RETURN
+7000 REM --- title screen ---
+7010 BORDER 0: PAPER 0: INK 7: CLS
+7020 PRINT AT 2,9; INK 6; BRIGHT 1;"STAR  CATCHER"
+7030 FOR r=5 TO 40 STEP 5: CIRCLE INK FN r(7)+1;128,88,r: NEXT r
+7040 PRINT AT 11,15; INK 6; BRIGHT 1;CHR$ 145
+7050 PRINT AT 18,2;"O = left  P = right  Q = quit"
+7060 PRINT AT 20,5; FLASH 1;"Press any key to start"
+7070 RESTORE 9000: FOR n=1 TO 8: READ p,d: BEEP d,p: NEXT n
+7080 IF INKEY$<>"" THEN GO TO 7080
+7085 LET k$=INKEY$: IF k$="" THEN GO TO 7085
+7087 IF k$="q" OR k$="Q" THEN GO TO 9900
+7090 RETURN
+8000 REM --- UDG A = ship, UDG B = star ---
+8010 RESTORE 8100
+8020 FOR i=0 TO 15: READ b: POKE USR "a"+i,b: NEXT i
+8030 RETURN
+8100 DATA BIN 00011000,BIN 00111100,BIN 01111110,BIN 11111111
+8110 DATA BIN 11111111,BIN 01111110,BIN 00100100,BIN 01000010
+8120 DATA BIN 00010000,BIN 00111000,BIN 11111110,BIN 01111100
+8130 DATA BIN 00111000,BIN 01101100,BIN 01000100,BIN 00000000
+9000 REM title tune: pitch,duration
+9010 DATA 0,0.2,4,0.2,7,0.2,12,0.4,11,0.2,7,0.2,4,0.2,0,0.4
+9100 REM game over tune
+9110 DATA 7,0.3,3,0.3,0,0.8
+9900 REM --- quit: last line, so the program ends with 0 OK ---
+9910 BORDER 7: PAPER 7: INK 0: CLS: PRINT "Thanks for playing STAR CATCHER!"

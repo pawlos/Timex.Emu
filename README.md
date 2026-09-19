@@ -79,6 +79,27 @@ python:
 
   Then type `LOAD ""` (press `J` then `Ctrl+P` twice) and press `Enter`.
 
+  Loading BASIC listings from text files (no typing needed):
+
+  `python3 timex.py --bas=program.bas`
+
+  The plain-text listing is tokenized on the fly into a virtual tape (program header + data block), so you load it exactly like a `.tap`: type `LOAD ""` and press `Enter`. Add `--bas-autorun=10` to have the program `RUN` from line 10 as soon as it loads. Example `program.bas`:
+
+  ```
+  10 FOR i=1 TO 10
+  20 PRINT "Hello ";i
+  30 NEXT i
+  ```
+
+  Listing rules:
+  - Every line starts with a line number (0–9999); lines may be in any order, blank lines are ignored.
+  - Keywords are case-insensitive and may be written with or without spaces (`GO TO` / `GOTO`, `GO SUB` / `GOSUB`, `DEF FN`, `OPEN #`).
+  - Keywords are only recognised as whole words, so a variable like `total` is not split into `TO` + `tal`. Keep keywords separated from following letters (`PRINT AT`, not `PRINTAT`).
+  - Text inside quotes and after `REM` is kept verbatim; `""` inside a string is a literal quote.
+  - Numbers get their hidden 5-byte binary form, `BIN 1010` literals are supported, and `DEF FN` parameters get the slots the ROM expects.
+  - `£` and `©` map to the Spectrum characters; other non-ASCII characters are reported as errors with the source line.
+  - On `--machine=spectrum128`, `SPECTRUM` and `PLAY` are keywords too (use the menu's *Tape Loader* to load).
+
   Loading .z80 snapshots (instant, no LOAD needed):
 
   `python3 timex.py --z80=game.z80`
@@ -153,6 +174,7 @@ Menu navigation (the "128 BASIC / Calculator / Tape Loader / Tape Tester / 48 BA
 
 Loading games:
   - `.tap` files work the same as on Timex (`--tape=... --tape-mode=pulse` for custom loaders).
+  - `.bas` listings work too (`--bas=program.bas`), with `SPECTRUM` and `PLAY` recognised as 128K keywords.
   - `.z80` snapshots of 128K games work via `--z80=<file>`. The loader detects 128K hardware (v2 hw=3|4, v3 hw=4|5|6), fans pages into the right banks, and applies the port `0x7FFD` latch from byte 35.
 
 Current status:
