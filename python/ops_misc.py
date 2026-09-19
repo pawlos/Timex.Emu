@@ -16,6 +16,7 @@ class OpsMisc(object):
     @staticmethod
     def enableInterrupts(cpu, _, logger):
         cpu.iff1, cpu.iff2 = 0x01, 0x01
+        cpu._eiDelay = True
         cpu.m_cycles, cpu.t_states = 1, 4
         logger.info("EI")
 

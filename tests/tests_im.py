@@ -12,6 +12,7 @@ class tests_im(unittest.TestCase):
         cpu.readOp()
         #generate interrupt
         cpu.generateInterrupt()
+        cpu._checkInterrupts()  # right after EI: deferred
         cpu.readOp()
         cpu._checkInterrupts()
         self.assertEqual(0x0038, cpu.PC)

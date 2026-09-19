@@ -57,3 +57,42 @@ class tests_interrupts(unittest.TestCase):
         cpu.generateInterrupt()  # should still be callable
         cpu._checkInterrupts()
         self.assertEqual(0x0038, cpu.pc)
+
+    def _cpu_with_pending_interrupt(self, code):
+        ram = RAM()
+        cpu = CPU(ROM(code), ram)
+        cpu.SP = 0x6000
+        cpu.im = 1
+        cpu.generateInterrupt()
+        return cpu, ram
+
+    def test_interrupt_not_accepted_right_after_ei(self):
+        cpu, _ = self._cpu_with_pending_interrupt(b'\xfb\x00\x00')  # EI; NOP
+        cpu.readOp()
+        cpu._checkInterrupts()
+        self.assertEqual(0x0001, cpu.pc)
+
+    def test_interrupt_accepted_after_instruction_following_ei(self):
+        cpu, ram = self._cpu_with_pending_interrupt(b'\xfb\x00\x00')  # EI; NOP
+        cpu.readOp()
+        cpu._checkInterrupts()
+        cpu.readOp()
+        cpu._checkInterrupts()
+        self.assertEqual(0x0038, cpu.pc)
+        self.assertEqual(0x02, ram[0x5FFE])  # return address after NOP
+        self.assertEqual(0x00, ram[0x5FFF])
+
+    def test_consecutive_ei_keep_deferring_interrupt(self):
+        cpu, _ = self._cpu_with_pending_interrupt(b'\xfb\xfb\x00')  # EI; EI; NOP
+        cpu.readOp()
+        cpu._checkInterrupts()
+        cpu.readOp()
+        cpu._checkInterrupts()
+        self.assertEqual(0x0002, cpu.pc)
+
+    def test_interrupt_accepted_immediately_when_already_enabled(self):
+        cpu, _ = self._cpu_with_pending_interrupt(b'\x00\x00')  # NOP
+        cpu.iff1 = cpu.iff2 = 1
+        cpu.readOp()
+        cpu._checkInterrupts()
+        self.assertEqual(0x0038, cpu.pc)

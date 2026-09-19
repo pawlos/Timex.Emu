@@ -179,6 +179,7 @@ class CPU(object):
 
         self.halted = Bits.reset()
         self._interruptPending = False
+        self._eiDelay = False
         self.iff1 = 0x00
         self.iff2 = 0x00
 
@@ -323,6 +324,10 @@ class CPU(object):
             self.debugger.stop(self)
 
     def _checkInterrupts(self):
+        if self._eiDelay:
+            # Interrupts are not accepted until the instruction after EI.
+            self._eiDelay = False
+            return
         if self.iff1 and self._interruptPending:
             self._interruptPending = False
             self.halted = Bits.reset()
