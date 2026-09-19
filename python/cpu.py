@@ -269,13 +269,18 @@ class CPU(object):
 
     def _dispatchPrefix(self, table, pc, prefix_opcode):
         sub = self.ram[pc]
-        self.pc += 1
-        self.incR()
         fullOpcode = (prefix_opcode << 8) + sub
         try:
             handler = table[sub]
         except (KeyError, TypeError):
             handler = None
+        if handler is None and prefix_opcode in (0xDD, 0xFD):
+            # DD/FD in front of an opcode that doesn't use HL acts as a
+            # 4 T-state NOP; the next byte is then fetched as a fresh opcode.
+            self.m_cycles, self.t_states = 1, 4
+            return
+        self.pc += 1
+        self.incR()
         if handler is None:
             self._missingOpcode(pc, fullOpcode)
             return
