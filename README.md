@@ -151,7 +151,15 @@ tests:
   >
   > `ZEXDOC=True python3 -m unittest zex.tests_zex.test_zexdoc`
   >
-  > Expect them to take hours: every test group drives millions of instructions through the Python CPU core, printing `OK` or `ERROR` per group as it goes.
+  > Expect a full run to take hours: every test group drives millions of instructions through the Python CPU core, printing `OK` or `ERROR` per group as it goes. The test fails if any group reports `ERROR` or the run doesn't reach `Tests complete`.
+  >
+  > To run only some of the 67 groups, set `ZEX_GROUPS` to a regular expression matched against the group names (case-insensitive):
+  >
+  > `ZEXDOC=True ZEX_GROUPS='\(<ix,iy>\+1\)' python3 -m unittest zex.tests_zex.test_zexdoc`
+  >
+  > `ZEXDOC=True ZEX_GROUPS='^neg' python3 -m unittest zex.tests_zex.test_zexdoc`
+  >
+  > List the group names with `python3 zex_groups.py zexdoc.com`. Selection works by rewriting the exerciser's own table of test pointers in memory before it starts — no test code or expected CRC is touched, so a group that passes in a subset run passes exactly as it would in a full one.
 
 ZX Spectrum 128 support
 =======================

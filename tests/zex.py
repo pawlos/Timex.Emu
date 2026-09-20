@@ -7,11 +7,15 @@ from rom import ROM
 from debugger import Debugger, HOOK_ADDR_ALL
 from utility import Bits
 from opcodes import Opcodes
+from zex_groups import apply_selection
 
 
 
 ZEXALL_TESTS = os.environ.get('ZEXALL', False)
 ZEXDOC_TESTS = os.environ.get('ZEXDOC', False)
+# Optional regex: run only the test groups whose name matches, e.g.
+# ZEX_GROUPS='\(<ix,iy>\+1\)'. Unset runs every group.
+ZEX_GROUPS = os.environ.get('ZEX_GROUPS')
 
 class ZexFinished(Exception):
     """The exerciser jumped to 0x0000 - CP/M's way of saying it is done."""
@@ -70,11 +74,22 @@ class tests_zex(unittest.TestCase):
         print('{:04x}: AF: {:04x}, WZ: {:04x}, BC: {:04x}, DE: {:04x}, HL: {:04x}, SP: {:04x}, IX: {:04x}, IY: {:04x}'.format(
             cpu.prev_pc, cpu.AF, cpu.WZ, cpu.BC, cpu.DE, cpu.HL, cpu.SP, cpu.IX, cpu.IY))
 
-    def exercise(self, binary, debugger):
+    def load(self, binary, debugger):
         rom = ROM(mapAt=0x100, writable=True)
         rom.loadFrom(binary, False)
         cpu = CPU(rom=rom, debugger=debugger)
         cpu.SP = 0xF000
+        if ZEX_GROUPS:
+            with open(binary, 'rb') as f:
+                chosen = apply_selection(f.read(), cpu.ram, ZEX_GROUPS)
+            print("Running {} group(s) matching {!r}:".format(
+                len(chosen), ZEX_GROUPS))
+            for name in chosen:
+                print("  ", name)
+        return cpu
+
+    def exercise(self, binary, debugger):
+        cpu = self.load(binary, debugger)
         try:
             cpu.run(0x100)
         except ZexFinished:
