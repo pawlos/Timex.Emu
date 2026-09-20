@@ -43,6 +43,12 @@ class OpsMisc(object):
 
 
     @staticmethod
+    def ed_nop(cpu, _, logger):
+        cpu.m_cycles, cpu.t_states = 2, 8
+        logger.info("NOP (ED)")
+
+
+    @staticmethod
     def im1(cpu, _, logger):
         cpu.im = 1
 

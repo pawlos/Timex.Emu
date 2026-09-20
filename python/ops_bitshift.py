@@ -23,9 +23,10 @@ class OpsBitshift(object):
     def bit_set_ix(cpu, opcode, logger):
         index = Bits.from_twos_comp((opcode >> 8) & 255)
         bit = (opcode >> 3) & 7
-        val = cpu.ram[cpu.IX+index]
+        cpu.WZ = cpu.IX + index
+        val = cpu.ram[cpu.WZ]
         val |= (1 << bit)
-        cpu.ram[cpu.IX+index] = val
+        cpu.ram[cpu.WZ] = val
 
         cpu.m_cycles, cpu.t_states = 6, 23
         logger.info("SET {},(IX+{:02X})".format(bit, index))

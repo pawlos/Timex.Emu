@@ -4,6 +4,38 @@
 from opcodes import Opcodes
 
 
+def _copy_to_reg(base_handler):
+    """Undocumented DDCB/FDCB form: run the documented operation on
+    (IX+d)/(IY+d), then copy the result into the register in bits 0-2.
+    The handlers leave the operand address in WZ."""
+    def handler(cpu, opcode, logger):
+        base_handler(cpu, opcode, logger)
+        cpu.regs[opcode & 7] = cpu.ram[cpu.WZ]
+    return handler
+
+
+def _fill_indexed_cb(t):
+    """Every DDCB/FDCB opcode is defined: the ones ending in 6 are the
+    documented forms, BIT ignores the low bits, the rest also copy the
+    result into a register."""
+    for opcode in range(256):
+        if t[opcode] is not None:
+            continue
+        base = t[(opcode & 0xF8) | 0x06]
+        if 0x40 <= opcode < 0x80:
+            t[opcode] = base  # BIT n,(IX+d): low bits have no effect
+        else:
+            t[opcode] = _copy_to_reg(base)
+    return t
+
+
+def _fill_ed(t):
+    """ED opcodes with no effect on this CPU behave as two-byte NOPs."""
+    for opcode in range(256):
+        t.setdefault(opcode, Opcodes.ed_nop)
+    return t
+
+
 def build_base_table():
     t = [None] * 256
     t[0x00] = Opcodes.nop
@@ -638,7 +670,24 @@ def build_dd_table():
 
 
 def build_ed_table():
-    return {
+    return _fill_ed({
+        0x4C: Opcodes.neg,
+        0x4E: Opcodes.im0,
+        0x54: Opcodes.neg,
+        0x5C: Opcodes.neg,
+        0x5D: Opcodes.retn,
+        0x64: Opcodes.neg,
+        0x66: Opcodes.im0,
+        0x6C: Opcodes.neg,
+        0x6D: Opcodes.retn,
+        0x6E: Opcodes.im0,
+        0x70: Opcodes.in_r_c,
+        0x71: Opcodes.out_c_r,
+        0x74: Opcodes.neg,
+        0x76: Opcodes.im1,
+        0x7C: Opcodes.neg,
+        0x7D: Opcodes.retn,
+        0x7E: Opcodes.im2,
         0x40: Opcodes.in_r_c,
         0x41: Opcodes.out_c_r,
         0x42: Opcodes.sbc,
@@ -700,7 +749,7 @@ def build_ed_table():
         0xB9: Opcodes.cpdr,
         0xBA: Opcodes.indr,
         0xBB: Opcodes.otdr,
-    }
+    })
 
 
 def build_fd_table():
@@ -852,7 +901,7 @@ def build_ddcb_table():
     t[0xEE] = Opcodes.bit_set_ix
     t[0xF6] = Opcodes.bit_set_ix
     t[0xFE] = Opcodes.bit_set_ix
-    return t
+    return _fill_indexed_cb(t)
 
 
 def build_fdcb_table():
@@ -889,5 +938,5 @@ def build_fdcb_table():
     t[0xEE] = Opcodes.bit_set_iy
     t[0xF6] = Opcodes.bit_set_iy
     t[0xFE] = Opcodes.bit_set_iy
-    return t
+    return _fill_indexed_cb(t)
 
