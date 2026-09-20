@@ -3,8 +3,11 @@ from os import path
 
 
 class ROM(object):
-    def __init__(self, data=None, mapAt=0x0):
+    def __init__(self, data=None, mapAt=0x0, writable=False):
         self.mapAt = mapAt
+        # A program image (.com/.bin) loaded through this class is RAM as
+        # far as the CPU is concerned; a real ROM ignores writes.
+        self.writable = writable
         self.rom = bytearray() if data is None else bytearray(data)
 
     def loadFrom(self, file, validateSize = True):

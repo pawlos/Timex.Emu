@@ -67,7 +67,7 @@ class tests_zex(unittest.TestCase):
         debugger.stopOnError = False
         debugger.setHook(0x5, self.systemFunction)
         debugger.setHook(0x0, self.stop)
-        rom = ROM(mapAt=0x100)
+        rom = ROM(mapAt=0x100, writable=True)
         rom.loadFrom('./zexdoc.com', False)
         cpu = CPU(rom=rom,debugger=debugger)        
         cpu.SP = 0xF000
@@ -82,7 +82,7 @@ class tests_zex(unittest.TestCase):
         debugger.setHook(0x5, self.systemFunction)
         debugger.setHook(0x0, self.stop)
 
-        rom = ROM(mapAt=0x100)
+        rom = ROM(mapAt=0x100, writable=True)
         rom.loadFrom('./zexall.com', False)
         cpu = CPU(rom=rom,debugger=debugger)        
         cpu.SP = 0xF000
