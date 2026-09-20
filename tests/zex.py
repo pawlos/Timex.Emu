@@ -13,7 +13,18 @@ from opcodes import Opcodes
 ZEXALL_TESTS = os.environ.get('ZEXALL', False)
 ZEXDOC_TESTS = os.environ.get('ZEXDOC', False)
 
+class ZexFinished(Exception):
+    """The exerciser jumped to 0x0000 - CP/M's way of saying it is done."""
+
+
 class tests_zex(unittest.TestCase):
+
+    def setUp(self):
+        self.output = []
+
+    def emit(self, text):
+        self.output.append(text)
+        print(text, end='', flush=True)
 
     def systemFunction(self, cpu):
         if cpu.C == 2:
@@ -25,8 +36,7 @@ class tests_zex(unittest.TestCase):
         return True #handled
 
     def systemFunction2(self, cpu):
-        c = cpu.E
-        print(chr(c), end='', flush=True)
+        self.emit(chr(cpu.E))
 
     def systemFunction9(self, cpu):
         idx = cpu.DE
@@ -38,10 +48,10 @@ class tests_zex(unittest.TestCase):
             msg += chr(c)
             idx += 1
 
-        print(msg, end='', flush=True)
+        self.emit(msg)
 
     def stop(self, cpu):
-        raise Exception('Stop')
+        raise ZexFinished()
 
     def printIUT(self, cpu):
         pc = cpu.prev_pc
@@ -60,6 +70,20 @@ class tests_zex(unittest.TestCase):
         print('{:04x}: AF: {:04x}, WZ: {:04x}, BC: {:04x}, DE: {:04x}, HL: {:04x}, SP: {:04x}, IX: {:04x}, IY: {:04x}'.format(
             cpu.prev_pc, cpu.AF, cpu.WZ, cpu.BC, cpu.DE, cpu.HL, cpu.SP, cpu.IX, cpu.IY))
 
+    def exercise(self, binary, debugger):
+        rom = ROM(mapAt=0x100, writable=True)
+        rom.loadFrom(binary, False)
+        cpu = CPU(rom=rom, debugger=debugger)
+        cpu.SP = 0xF000
+        try:
+            cpu.run(0x100)
+        except ZexFinished:
+            pass
+        output = ''.join(self.output)
+        self.assertIn('Tests complete', output)
+        self.assertNotIn('ERROR', output)
+        return output
+
     @unittest.skipUnless(ZEXDOC_TESTS, "ZEXDOC_TEST is not set")
     def test_zexdoc(self):
         print(">>> RUNNING ZEXDOC")
@@ -67,12 +91,7 @@ class tests_zex(unittest.TestCase):
         debugger.stopOnError = False
         debugger.setHook(0x5, self.systemFunction)
         debugger.setHook(0x0, self.stop)
-        rom = ROM(mapAt=0x100, writable=True)
-        rom.loadFrom('./zexdoc.com', False)
-        cpu = CPU(rom=rom,debugger=debugger)        
-        cpu.SP = 0xF000
-        cpu.run(0x100)
-        self.assertTrue(True)
+        self.exercise('./zexdoc.com', debugger)
 
     @unittest.skipUnless(ZEXALL_TESTS, "ZEXALL_TEST is not set")
     def test_zexall(self):
@@ -82,12 +101,7 @@ class tests_zex(unittest.TestCase):
         debugger.setHook(0x5, self.systemFunction)
         debugger.setHook(0x0, self.stop)
 
-        rom = ROM(mapAt=0x100, writable=True)
-        rom.loadFrom('./zexall.com', False)
-        cpu = CPU(rom=rom,debugger=debugger)        
-        cpu.SP = 0xF000
-        cpu.run(0x100)
-        self.assertTrue(True)
+        self.exercise('./zexall.com', debugger)
 
 def suite():
     return unittest.TestLoader().discover(".", pattern="zex.py")
