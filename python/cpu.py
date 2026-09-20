@@ -53,6 +53,10 @@ def _flag(bit):
 
 class CPU(object):
 
+    # The ULA holds the INT line low for about 32 T-states per frame; an
+    # interrupt that cannot be accepted in that time is missed.
+    INT_ACTIVE_TSTATES = 32
+
     rst_jumps = {0: 0x00, 1: 0x08, 2: 0x10, 3: 0x18, 4: 0x20,
                  5: 0x28, 6: 0x30, 7: 0x38}
 
@@ -179,6 +183,7 @@ class CPU(object):
 
         self.halted = Bits.reset()
         self._interruptPending = False
+        self._interruptAssertedAt = 0
         self._eiDelay = False
         self.iff1 = 0x00
         self.iff2 = 0x00
@@ -243,6 +248,7 @@ class CPU(object):
 
     def generateInterrupt(self):
         self._interruptPending = True
+        self._interruptAssertedAt = self.tstates
 
     def incR(self):
         # Every M1 (opcode fetch) cycle bumps the lower 7 bits of R;
@@ -328,7 +334,13 @@ class CPU(object):
             # Interrupts are not accepted until the instruction after EI.
             self._eiDelay = False
             return
-        if self.iff1 and self._interruptPending:
+        if not self._interruptPending:
+            return
+        if self.tstates - self._interruptAssertedAt > self.INT_ACTIVE_TSTATES:
+            # INT was released before the CPU could take it.
+            self._interruptPending = False
+            return
+        if self.iff1:
             self._interruptPending = False
             self.halted = Bits.reset()
             self.iff1 = Bits.reset()
@@ -339,8 +351,10 @@ class CPU(object):
             self.ram[self.SP] = Bits.limitTo8Bits(self.pc)
             self.incR()
             if self.im == 0 or self.im == 1:
+                self.m_cycles, self.t_states = 3, 13
                 self.PC = 0x0038
             elif self.im == 2:
+                self.m_cycles, self.t_states = 5, 19
                 vector_addr = (self.i << 8) | 0xFF
                 low = self.ram[vector_addr]
                 high = self.ram[(vector_addr + 1) & 0xFFFF]

@@ -140,7 +140,7 @@ class Timex2048Machine:
             cpu._checkInterrupts()
             if cpu.tstates >= TSTATES_PER_FRAME:
                 cpu.tstates -= TSTATES_PER_FRAME
-                cpu._interruptPending = True
+                cpu.generateInterrupt()
                 if self._frame_count % self._rewind_interval == 0:
                     self._rewind_buffer.append(self._capture_snapshot())
                     if len(self._rewind_buffer) > self._rewind_max:
