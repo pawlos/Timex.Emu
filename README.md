@@ -142,15 +142,16 @@ rom:
 
 tests:
   - a suite of unit tests
-    - running tests: `python3 -m unittest discover`.
+    - running tests: `cd tests && python3 -m unittest discover` (the tests add `../python` to the path, so run them from inside `tests/`).
 
   > [!NOTE]
-  > To run zexall or zexdoc tests suite set ZEXALL or ZEXDOC environment variable to True respectivly
+  > The zexall / zexdoc instruction exercisers live in `tests/zex.py`. They are **not** picked up by `unittest discover` (the file name doesn't match its default `test*.py` pattern), and each is skipped unless the matching environment variable is set. Run them from the `tests/` directory — they load `./zexall.com` / `./zexdoc.com` relative to it:
   >
-  > `export ZEXALL=True`
+  > `ZEXALL=True python3 -m unittest zex.tests_zex.test_zexall`
   >
-  > `python3 -m unittest tests_cpu.tests_cpu.test_zexall`
-  > `python3 -m unittest tests_cpu.tests_cpu.test_zexdoc`
+  > `ZEXDOC=True python3 -m unittest zex.tests_zex.test_zexdoc`
+  >
+  > Expect them to take hours: every test group drives millions of instructions through the Python CPU core, printing `OK` or `ERROR` per group as it goes.
 
 ZX Spectrum 128 support
 =======================
