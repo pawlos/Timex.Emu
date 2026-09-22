@@ -20,6 +20,7 @@ from joystick import Joystick
 from debugger_ui.ui import DebugUI
 from banked_ram import BankedRAM, PAGE_SIZE
 from known_addresses import LD_BYTES
+from snapshot import save_z80_128
 from tape import open_tape
 from tape_loader import TapeLoader
 from tape_pulser import TapePulser, mix_ear_into_kb
@@ -233,8 +234,12 @@ class Spectrum128Machine:
         print("[+] Reset")
 
     def save_state(self):
-        # TODO: emit a 128K .z80 v3 snapshot in a later step.
-        print("[!] save_state not implemented yet on Spectrum 128")
+        import time
+        filename = "state_{}.z80".format(int(time.time()))
+        border_idx = next(
+            (i for i, c in enumerate(COLORS) if c == self.screen.border_color),
+            7)
+        save_z80_128(filename, self.cpu, border_idx, self.ay)
 
     def _tape_status(self):
         if self.tape_loader:

@@ -164,21 +164,31 @@ def load_z80(filename, cpu, ay=None):
 
 
 def save_z80(filename, cpu, border=7):
-    header = bytearray(30)
+    """Write a 48K .z80 v1 snapshot: RAM 0x4000-0xFFFF, uncompressed."""
+    with open(filename, 'wb') as f:
+        f.write(_v1_header(cpu, border, pc=cpu.pc))
+        f.write(bytes(cpu.ram[addr] for addr in range(0x4000, 0x10000)))
 
+    print("[+] State saved: {}".format(filename))
+
+
+def _v1_header(cpu, border, pc=0):
+    """The 30-byte header both versions start with. `pc` is 0 for v2/v3,
+    which is how a loader tells the versions apart."""
+    header = bytearray(30)
     header[0] = cpu.A
     header[1] = cpu.F
     header[2] = cpu.C
     header[3] = cpu.B
     header[4] = cpu.L
     header[5] = cpu.H
-    header[6] = cpu.pc & 0xFF
-    header[7] = cpu.pc >> 8
+    header[6] = pc & 0xFF
+    header[7] = pc >> 8
     header[8] = cpu.SP & 0xFF
     header[9] = cpu.SP >> 8
     header[10] = cpu.I
     header[11] = cpu.R & 0x7F
-    # Byte 12: bit 0 = R bit 7, bits 1-3 = border, bit 5 = compressed
+    # bit 0: R bit 7, bits 1-3: border, bit 5: compressed (never here)
     header[12] = ((cpu.R >> 7) & 1) | ((border & 7) << 1)
     header[13] = cpu.E
     header[14] = cpu.D
@@ -197,10 +207,40 @@ def save_z80(filename, cpu, border=7):
     header[27] = 1 if cpu.iff1 else 0
     header[28] = 1 if cpu.iff2 else 0
     header[29] = cpu.im & 3
+    return header
 
-    # Write uncompressed v1 format (49152 bytes of RAM from 0x4000-0xFFFF)
+
+def save_z80_128(filename, cpu, border=7, ay=None):
+    """Write a 128K .z80 v3 snapshot: 8 RAM banks, the 0x7FFD paging
+    latch and the AY state. Pages are stored uncompressed (length
+    0xFFFF), which every loader accepts."""
+    ram = cpu.ram
+    ram = getattr(ram, 'memory', ram)   # look through a watch wrapper
+    if not hasattr(ram, 'pages'):
+        raise ValueError('save_z80_128 needs banked memory')
+
+    port_7ffd = (ram.page_select & 0x07) | (ram.screen_select << 3) \
+        | (ram.rom_select << 4) | (0x20 if ram.paging_locked else 0)
+
+    extra = bytearray(54)
+    extra[0] = cpu.pc & 0xFF          # byte 32: the real PC
+    extra[1] = cpu.pc >> 8
+    extra[2] = 4                      # byte 34: hardware mode, 128K
+    extra[3] = port_7ffd              # byte 35: last OUT to 0x7FFD
+    extra[4] = 0                      # byte 36: Interface 1 ROM not paged
+    extra[5] = 0x04                   # byte 37: AY sound in use
+    if ay is not None:
+        extra[6] = ay.selected & 0x0F  # byte 38: last OUT to 0xFFFD
+        extra[7:23] = bytes(ay.regs)   # bytes 39-54: AY registers
+    # bytes 55-85 (T-state counter, MGT/Multiface, keyboard mappings) stay
+    # zero: loaders tolerate it and none of it applies here.
+
     with open(filename, 'wb') as f:
-        f.write(header)
-        f.write(bytes(cpu.ram[addr] for addr in range(0x4000, 0x10000)))
+        f.write(_v1_header(cpu, border, pc=0))
+        f.write(bytes([len(extra) & 0xFF, len(extra) >> 8]))
+        f.write(extra)
+        for bank in range(8):
+            f.write(bytes([0xFF, 0xFF, bank + 3]))  # uncompressed page block
+            f.write(bytes(ram.pages[bank]))
 
-    print("[+] State saved: {}".format(filename))
+    print("[+] State saved: {} (128K)".format(filename))
