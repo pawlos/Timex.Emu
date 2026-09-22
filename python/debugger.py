@@ -26,6 +26,7 @@ class Debugger(object):
         self.watchpoints = {}
         self.watch_changed = None
         self.break_sink = None
+        self._step_over = None
         self.hooks = {}
         self.lastInput = ""
         self.stopOnError = True
@@ -66,6 +67,43 @@ class Debugger(object):
     def watchpointList(self):
         return [(start, end, mode)
                 for (start, end), mode in sorted(self.watchpoints.items())]
+
+    def stepOver(self, cpu):
+        """Arm a step over the instruction at PC. Returns True when it is a
+        CALL or RST and execution must run to its return; False when the
+        caller should simply single step."""
+        op = cpu.ram[cpu.pc]
+        is_call = op == 0xCD or (op & 0xC7) == 0xC4   # CALL nn / CALL cc,nn
+        is_rst = (op & 0xC7) == 0xC7                  # RST xx
+        if not (is_call or is_rst):
+            return False
+        target = (cpu.pc + (3 if is_call else 1)) & 0xFFFF
+        self._step_over = {
+            'target': target,
+            'sp': cpu.SP,
+            'entered': False,
+            'borrowed': not self.isBreakpoint(target),
+        }
+        self.setBreakpoint(target)
+        return True
+
+    def _step_over_reached(self, pc, cpu):
+        """True when an armed step over has finished. Stops at the return
+        address, or, for routines that return somewhere else (RST 28 and
+        its inline data, say), as soon as the stack unwinds to where it
+        was before the call."""
+        state = self._step_over
+        if state is None:
+            return False
+        if not state['entered'] and cpu.SP < state['sp']:
+            state['entered'] = True
+        unwound = state['entered'] and cpu.SP >= state['sp']
+        if pc != state['target'] and not unwound:
+            return False
+        if state['borrowed']:
+            self.clearBreakpoint(state['target'])
+        self._step_over = None
+        return True
 
     def setHook(self, pc, function):
         self.hooks[pc] = function
@@ -253,24 +291,10 @@ class Debugger(object):
                 self.isSingleStepping = True
                 break
             elif "n" == cmd:
-                # Step over: if current instruction is CALL/RST, run until return
-                op = cpu.ram[cpu.pc]
-                is_call = op == 0xCD or (op & 0xC7) == 0xC4  # CALL nn / CALL cc,nn
-                is_rst = (op & 0xC7) == 0xC7                  # RST xx
-                if is_call:
-                    next_pc = (cpu.pc + 3) & 0xFFFF
-                    self._step_over_bp = next_pc
-                    self.setBreakpoint(next_pc)
-                    break
-                elif is_rst:
-                    next_pc = (cpu.pc + 1) & 0xFFFF
-                    self._step_over_bp = next_pc
-                    self.setBreakpoint(next_pc)
-                    break
-                else:
+                if not self.stepOver(cpu):
                     # Not a call — behave like single step
                     self.isSingleStepping = True
-                    break
+                break
             elif "c" == cmd:
                 break
             elif "t" == cmd:
@@ -330,12 +354,10 @@ class Debugger(object):
         if self.isHook(pc):
             return self.hooks[self.getHookAddr(pc)](cpu)
         self.record_trace(pc, cpu)
-        # Clean up step-over breakpoint
-        step_over = getattr(self, '_step_over_bp', None)
-        if step_over is not None and pc == step_over:
-            self.clearBreakpoint(step_over)
-            self._step_over_bp = None
-        if (self.isBreakpoint(pc)) or self.isSingleStepping:
+        # Ask before testing breakpoints: a finished step over has to break
+        # even though its temporary breakpoint is being removed here.
+        stepped_over = self._step_over_reached(pc, cpu)
+        if stepped_over or self.isBreakpoint(pc) or self.isSingleStepping:
             if self.isSingleStepping is False and self.break_sink is None:
                 print("Stopped...@ 0x{:04X}".format(pc))
             self.isSingleStepping = False

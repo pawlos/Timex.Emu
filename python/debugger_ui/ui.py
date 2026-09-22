@@ -108,14 +108,7 @@ class DebugUI:
             self.toggle()
 
     def _step_over(self):
-        cpu = self.machine.cpu
-        op = cpu.ram[cpu.pc]
-        is_call = op == 0xCD or (op & 0xC7) == 0xC4
-        is_rst = (op & 0xC7) == 0xC7
-        if is_call or is_rst:
-            after = (cpu.pc + (3 if is_call else 1)) & 0xFFFF
-            self.debugger.setBreakpoint(after)
-            self.debugger._step_over_bp = after
+        if self.debugger.stepOver(self.machine.cpu):
             self.resume()
         else:
             self._pending_steps = 1

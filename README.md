@@ -145,7 +145,7 @@ python:
   | Key | Action |
   |-----|--------|
   | `F7` | step one instruction |
-  | `F8` | step over (`CALL`/`RST` run to completion) |
+  | `F8` | step over (`CALL`/`RST` run to completion, stopping when the stack unwinds even if the routine returns elsewhere) |
   | `F4` | run to the disassembly cursor |
   | `F9` | run |
   | `F10` | break |
