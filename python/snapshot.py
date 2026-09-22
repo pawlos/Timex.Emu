@@ -21,7 +21,7 @@ def _decompress_z80(data, expected_size=None, v1=False):
     return result
 
 
-def load_z80(filename, cpu):
+def load_z80(filename, cpu, ay=None):
     with open(filename, 'rb') as f:
         raw = f.read()
 
@@ -125,6 +125,11 @@ def load_z80(filename, cpu):
                 for j in range(min(len(page_data), 16384)):
                     cpu.ram[base + j] = page_data[j]
                 page_count += 1
+
+        if ay is not None and is_128k and extra_len >= 23:
+            # bytes 38..54: last OUT to 0xFFFD, then the 16 AY registers
+            ay.selected = raw[38] & 0x0F
+            ay.regs[:] = raw[39:55]
 
         version = "v2" if extra_len == 23 else "v3"
         mode = "128K" if is_128k else "48K"

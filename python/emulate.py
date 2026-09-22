@@ -161,7 +161,8 @@ def main(argv=None):
     border = None
     if params['z80'] is not None:
         try:
-            border = load_z80(params['z80'], cpu)
+            border = load_z80(params['z80'], cpu,
+                              getattr(machine, 'ay', None))
             start_pc = cpu.pc
         except FileNotFoundError:
             print(f"[!] File not found: {params['z80']}")

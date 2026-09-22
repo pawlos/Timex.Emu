@@ -212,7 +212,7 @@ Menu navigation (the "128 BASIC / Calculator / Tape Loader / Tape Tester / 48 BA
 Loading games:
   - `.tap` files work the same as on Timex (`--tape=... --tape-mode=pulse` for custom loaders).
   - `.bas` listings work too (`--bas=program.bas`), with `SPECTRUM` and `PLAY` recognised as 128K keywords.
-  - `.z80` snapshots of 128K games work via `--z80=<file>`. The loader detects 128K hardware (v2 hw=3|4, v3 hw=4|5|6), fans pages into the right banks, and applies the port `0x7FFD` latch from byte 35.
+  - `.z80` snapshots of 128K games work via `--z80=<file>`. The loader detects 128K hardware (v2 hw=3|4, v3 hw=4|5|6), fans pages into the right banks, applies the port `0x7FFD` latch from byte 35, and restores the AY registers from bytes 38-54 so music carries on where it left off.
 
 Current status:
   - Boots to the 128 menu, 128 BASIC, and 48 BASIC.
