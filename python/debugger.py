@@ -23,6 +23,9 @@ class Debugger(object):
     def __init__(self):
         self.isSingleStepping = False
         self.breakpoints = {}
+        self.watchpoints = {}
+        self.watch_changed = None
+        self.break_sink = None
         self.hooks = {}
         self.lastInput = ""
         self.stopOnError = True
@@ -40,6 +43,29 @@ class Debugger(object):
     def clearBreakpoint(self, pc):
         if pc in self.breakpoints:
             del self.breakpoints[pc]
+
+    WATCH_MODES = ('r', 'w', 'rw')
+
+    def setWatchpoint(self, start, end=None, mode='w'):
+        if mode not in self.WATCH_MODES:
+            raise ValueError("watch mode must be one of {}".format(
+                ', '.join(self.WATCH_MODES)))
+        if end is None:
+            end = start
+        self.watchpoints[(start, end)] = mode
+        if self.watch_changed:
+            self.watch_changed()
+
+    def clearWatchpoint(self, start, end=None):
+        if end is None:
+            end = start
+        self.watchpoints.pop((start, end), None)
+        if self.watch_changed:
+            self.watch_changed()
+
+    def watchpointList(self):
+        return [(start, end, mode)
+                for (start, end), mode in sorted(self.watchpoints.items())]
 
     def setHook(self, pc, function):
         self.hooks[pc] = function
