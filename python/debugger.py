@@ -336,8 +336,11 @@ class Debugger(object):
             self.clearBreakpoint(step_over)
             self._step_over_bp = None
         if (self.isBreakpoint(pc)) or self.isSingleStepping:
-            if self.isSingleStepping is False:
+            if self.isSingleStepping is False and self.break_sink is None:
                 print("Stopped...@ 0x{:04X}".format(pc))
             self.isSingleStepping = False
-            self.stop(cpu)
+            if self.break_sink is not None:
+                self.break_sink(cpu)
+            else:
+                self.stop(cpu)
         return False

@@ -17,6 +17,7 @@ from screen import Screen, COLORS
 from keyboard import Keyboard
 from beeper import Beeper
 from joystick import Joystick
+from debugger_ui.ui import DebugUI
 from banked_ram import BankedRAM, PAGE_SIZE
 from known_addresses import LD_BYTES
 from tape import open_tape
@@ -66,6 +67,7 @@ class Spectrum128Machine:
         self._frame_count = 0
         self._clock = pygame.time.Clock()
         self._last_tape_status = None
+        self.debug_ui = DebugUI(self)
 
     @property
     def global_tstates(self):
@@ -96,8 +98,12 @@ class Spectrum128Machine:
         return self.ram.current_screen
 
     def update(self):
-        self.keyboard.handle_events(self.screen, self.joystick, self)
-        self.screen.render(self._screen_bytes())
+        self.keyboard.handle_events(self.screen, self.joystick, self,
+                                    self.debug_ui)
+        if self.debug_ui.open:
+            self.screen.render(self._screen_bytes(), self.debug_ui.panel())
+        else:
+            self.screen.render(self._screen_bytes())
         self.beeper.render_audio()
         self._render_ay_audio()
 
@@ -155,17 +161,22 @@ class Spectrum128Machine:
         cpu.pc = pc
         while True:
             if self.paused:
-                self.keyboard.handle_events(self.screen, self.joystick, self)
+                self.keyboard.handle_events(self.screen, self.joystick, self,
+                                            self.debug_ui)
                 self._clock.tick(50)
                 continue
             if self.rewinding:
-                self.keyboard.handle_events(self.screen, self.joystick, self)
+                self.keyboard.handle_events(self.screen, self.joystick, self,
+                                            self.debug_ui)
                 if self._rewind_buffer:
                     self._restore_snapshot(self._rewind_buffer.pop())
                     self.screen.render(self._screen_bytes())
                     self._clock.tick(50)
                 else:
                     self.rewinding = False
+                continue
+            if self.debug_ui.broken and not self.debug_ui.take_step():
+                self.debug_ui.service()
                 continue
             if not cpu.halted:
                 cpu.readOp()
@@ -180,7 +191,8 @@ class Spectrum128Machine:
                     if len(self._rewind_buffer) > self._rewind_max:
                         self._rewind_buffer.pop(0)
                 if self.turbo and self._frame_count % 10 != 0:
-                    self.keyboard.handle_events(self.screen, self.joystick, self)
+                    self.keyboard.handle_events(self.screen, self.joystick, self,
+                                            self.debug_ui)
                 else:
                     self.update()
                     if not self.turbo:

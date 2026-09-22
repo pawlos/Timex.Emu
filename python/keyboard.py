@@ -54,12 +54,17 @@ class Keyboard:
             row, bit = mapping
             self.key_rows[row] |= (1 << bit)
 
-    def handle_events(self, screen, joystick, machine=None):
+    def handle_events(self, screen, joystick, machine=None, debug_ui=None):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 raise SystemExit
             elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_F3 and debug_ui is not None:
+                    debug_ui.toggle()
+                    continue
+                if debug_ui is not None and debug_ui.handle_key(event):
+                    continue
                 if event.key == pygame.K_F12:
                     screen.screenshot()
                     continue

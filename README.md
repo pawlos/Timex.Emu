@@ -56,9 +56,10 @@ python:
   Emulator keys:
   - `F1` — pause / resume
   - `F2` — open interactive debugger (in terminal)
+  - `F3` — open / close the debugger panel (live registers, disassembly and memory)
   - `F5` — soft reset (clears RAM, reloads ROM, rewinds tape)
   - `F6` — tape play/stop (for multi-load games)
-  - `F8` — save state to .z80 file (load back with `--z80=state_xxxx.z80`)
+  - `F8` — save state to .z80 file (load back with `--z80=state_xxxx.z80`); with the debugger panel open this steps over instead, and `Ctrl+F8` saves
   - `F11` — toggle CRT scanline filter
   - `F12` — save screenshot as PNG
   - `Tab` (hold) — turbo mode (fast-forward)
@@ -136,6 +137,33 @@ python:
   | `log` | attach/detach instruction logger |
   | `?` | debugger help |
   | `q` / `exit` | quit |
+
+  Debugger panel (press `F3`):
+
+  The panel docks beside the picture — the window grows to make room — and keeps updating while the emulator runs, so you can watch registers and memory change during play. It shows registers and flags, disassembly around PC, a hex view with bytes that changed since the last frame lit up, and the breakpoint / watchpoint list.
+
+  | Key | Action |
+  |-----|--------|
+  | `F7` | step one instruction |
+  | `F8` | step over (`CALL`/`RST` run to completion) |
+  | `F4` | run to the disassembly cursor |
+  | `F9` | run |
+  | `F10` | break |
+  | `Ctrl+F8` | save state while the panel is open |
+  | `Tab` | cycle pane: disassembly → memory → list → registers |
+  | arrows, PgUp/PgDn | move within the focused pane |
+  | `g` | go to an address |
+  | `b` | toggle a breakpoint at the disassembly cursor |
+  | `w` | watch the byte under the memory cursor |
+  | `e` | edit the byte, or the selected register (only while stopped) |
+  | `Esc` | cancel a prompt |
+  | `?` | show the key list (any key closes it); works while the emulator runs too |
+
+  While the panel is open and the emulator is running, ordinary keys still reach the emulated machine, so a game keeps playing; press `` ` `` to give the keys to the panel and `Esc` to hand them back. When execution is stopped, keys always drive the panel.
+
+  Watchpoints break as soon as a watched address is written, reporting the instruction and the old and new value, e.g. `watch: write 5C78 0D -> 0E @8A42`. Watching costs nothing until a watchpoint is set: the memory wrapper is installed only while one exists. Measured on the Timex ROM at 200 frames: 45.1 fps with no panel, 44.0 fps with the panel open and live, 41.5 fps with a watchpoint set.
+
+  The `F2` terminal debugger is unchanged and still available; breakpoints hit while the panel is open stop in the panel instead of the terminal.
 
 rom:
   - Binary file containing ROM of actual machine

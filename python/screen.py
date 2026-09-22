@@ -26,6 +26,8 @@ class Screen:
         total_w = (SCREEN_WIDTH + BORDER_SIZE * 2) * scale
         total_h = (SCREEN_HEIGHT + BORDER_SIZE * 2) * scale
         self.window = pygame.display.set_mode((total_w, total_h))
+        self._base_size = (total_w, total_h)
+        self.panel_width = 0
         pygame.display.set_caption("Timex 2048")
         self.border_color = COLORS[7]
         self._pixel_buf = bytearray(SCREEN_WIDTH * SCREEN_HEIGHT * 3)
@@ -34,6 +36,15 @@ class Screen:
         self.loading_stripes = None  # (color1, color2) when active
         self.scanlines = False
         self._scanline_overlay = None
+
+    def open_panel(self, width):
+        self.panel_width = width
+        self.window = pygame.display.set_mode(
+            (self._base_size[0] + width, self._base_size[1]))
+
+    def close_panel(self):
+        self.panel_width = 0
+        self.window = pygame.display.set_mode(self._base_size)
 
     def set_border(self, color_index):
         self.border_color = COLORS[color_index & 7]
@@ -51,7 +62,7 @@ class Screen:
         pygame.image.save(self.window, filename)
         print("[+] Screenshot saved: {}".format(filename))
 
-    def render(self, screen_bytes):
+    def render(self, screen_bytes, panel=None):
         """Render one frame. `screen_bytes` must expose [offset] access to
         at least 6912 bytes (6144 bitmap + 768 attributes). The machine is
         responsible for picking the right source (e.g. page 5 vs shadow
@@ -106,6 +117,8 @@ class Screen:
         self.window.blit(scaled, (BORDER_SIZE * self.scale, BORDER_SIZE * self.scale))
         if self.scanlines:
             self.window.blit(self._get_scanline_overlay(), (0, 0))
+        if panel is not None and self.panel_width:
+            self.window.blit(panel, (self._base_size[0], 0))
         pygame.display.flip()
 
     def toggle_scanlines(self):
