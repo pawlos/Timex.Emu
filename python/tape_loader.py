@@ -52,7 +52,7 @@ class TapeLoader:
             length = min(len(block.data), cpu.DE)
             machine = self.machine
             for i in range(length):
-                cpu.ram[cpu.IX + i] = block.data[i]
+                cpu.ram[(cpu.IX + i) & 0xFFFF] = block.data[i]
                 if machine and i % BYTES_PER_FRAME == 0:
                     pair_idx = (block.data[i] >> 4) & 1
                     machine.screen.loading_stripes = STRIPE_PAIRS[pair_idx]
