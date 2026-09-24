@@ -24,7 +24,7 @@ class OpsMisc(object):
     @staticmethod
     def out(cpu, _, logger):
         value = cpu.ram[cpu.PC]
-        cpu.io[value] = cpu.A
+        cpu.io.write(value, cpu.A, cpu.A)
         cpu.m_cycles, cpu.t_states = 3, 11
         logger.info("OUT ({:02X}), A".format(value))
 
@@ -140,7 +140,7 @@ class OpsMisc(object):
     def out_c_r(cpu, opcode, logger):
         reg = (opcode >> 3) & 7
         value = cpu.regs[reg] if reg != 6 else 0
-        cpu.io[cpu.C] = value
+        cpu.io.write(cpu.C, value, cpu.B)
 
         cpu.m_cycles, cpu.t_states = 3, 12
         logger.info("OUT (C), {}".format(IndexToReg.translate8Bit(reg)))
@@ -200,7 +200,7 @@ class OpsMisc(object):
     def outi(cpu, _, logger):
         value = cpu.ram[cpu.HL]
         cpu.B = (cpu.B - 1) & 0xFF
-        cpu.io[cpu.C] = value
+        cpu.io.write(cpu.C, value, cpu.B)
         cpu.HL = (cpu.HL + 1) & 0xFFFF
         cpu.ZFlag = Bits.isZero(cpu.B)
         cpu.NFlag = Bits.set()
@@ -212,7 +212,7 @@ class OpsMisc(object):
         while True:
             value = cpu.ram[cpu.HL]
             cpu.B = (cpu.B - 1) & 0xFF
-            cpu.io[cpu.C] = value
+            cpu.io.write(cpu.C, value, cpu.B)
             cpu.HL = (cpu.HL + 1) & 0xFFFF
             if cpu.B == 0:
                 break
@@ -225,7 +225,7 @@ class OpsMisc(object):
     def outd(cpu, _, logger):
         value = cpu.ram[cpu.HL]
         cpu.B = (cpu.B - 1) & 0xFF
-        cpu.io[cpu.C] = value
+        cpu.io.write(cpu.C, value, cpu.B)
         cpu.HL = (cpu.HL - 1) & 0xFFFF
         cpu.ZFlag = Bits.isZero(cpu.B)
         cpu.NFlag = Bits.set()
@@ -237,7 +237,7 @@ class OpsMisc(object):
         while True:
             value = cpu.ram[cpu.HL]
             cpu.B = (cpu.B - 1) & 0xFF
-            cpu.io[cpu.C] = value
+            cpu.io.write(cpu.C, value, cpu.B)
             cpu.HL = (cpu.HL - 1) & 0xFFFF
             if cpu.B == 0:
                 break

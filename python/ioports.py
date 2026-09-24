@@ -25,6 +25,9 @@ class IOPorts(object):
         return self.ports[port]
 
     def __setitem__(self, port, value):
+        self.write(port, value)
+
+    def write(self, port, value, high_byte=0):
         self.ports[port] = value
         if port in self._write_handlers:
-            self._write_handlers[port](value)
+            self._write_handlers[port](value, high_byte)

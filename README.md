@@ -217,7 +217,7 @@ Loading games:
 Current status:
   - Boots to the 128 menu, 128 BASIC, and 48 BASIC.
   - Runs 128K snapshots (e.g. *Commando*).
-  - AY-3-8912 sound on ports `0xFFFD` / `0xBFFD`: three tone channels, mixer, logarithmic amplitude, 17-bit LFSR noise, and full envelope generator (all 16 shapes).
+  - AY-3-8912 sound on ports `0xFFFD` / `0xBFFD`: three tone channels, mixer, logarithmic amplitude, 17-bit LFSR noise, and full envelope generator (all 16 shapes). Registers read back through `0xFFFD`. Ports are decoded by address lines like the real machine (paging on A15=0/A1=0, AY on A15=1/A1=0), so mirror addresses such as `0x3FFD` and `OUT (n),A` work too.
   - `F8` saves a 128K `.z80` v3 snapshot: all 8 RAM pages, the port `0x7FFD` paging latch and the AY registers. Pages are written uncompressed, so a save is ~128K and loads here or in other emulators.
 
 Screenshots

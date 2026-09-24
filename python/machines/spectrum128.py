@@ -54,13 +54,14 @@ class Spectrum128Machine:
         cpu.io.on_read(0xFE, self._read_port_fe)
         cpu.io.on_read(0x1F, self.joystick.read)
         cpu.io.on_write(0xFE, self._write_port_fe)
-        # Three distinct 128K ports share low byte 0xFD:
-        #   0x7FFD (B=0x7F)  paging
-        #   0xFFFD (B=0xFF)  AY-3-8912 register select
-        #   0xBFFD (B=0xBF)  AY-3-8912 register data
-        # The CPU's I/O layer dispatches on low byte only, so this handler
-        # disambiguates by peeking at BC's high byte (cpu.B).
+        # Three 128K devices share low byte 0xFD and are told apart by
+        # the high address byte, which the I/O layer passes along:
+        #   0x7FFD  paging        (decoded on A15=0, A1=0)
+        #   0xFFFD  AY select     (decoded on A15=1, A14=1, A1=0)
+        #   0xBFFD  AY data       (decoded on A15=1, A14=0, A1=0)
+        # Only those lines are decoded, so mirrors like 0x3FFD work too.
         cpu.io.on_write(0xFD, self._write_port_fd)
+        cpu.io.on_read(0xFD, self._read_port_fd)
 
         if tape_loader:
             tape_loader.machine = self
@@ -81,19 +82,25 @@ class Spectrum128Machine:
                 value, self.tape_pulser.read_ear(self.global_tstates))
         return value
 
-    def _write_port_fe(self, value):
+    def _write_port_fe(self, value, high_byte=0):
         self.screen.set_border(value & 0x07)
         self.beeper.set_speaker((value >> 4) & 1, self.cpu.tstates)
 
-    def _write_port_fd(self, value):
-        b = self.cpu.B
-        if b == 0x7F:
+    def _write_port_fd(self, value, high_byte=0):
+        # A1 is 0 in the low byte 0xFD, so only A15 and A14 are left.
+        if not high_byte & 0x80:
             self.ram.write_port_7ffd(value)
-        elif b == 0xFF:
+        elif high_byte & 0x40:
             self.ay.write_reg_select(value)
-        elif b == 0xBF:
+        else:
             self.ay.write_reg_data(value)
-        # Any other high byte: unknown peripheral at port NNFD — ignored.
+
+    def _read_port_fd(self, high_byte=0):
+        # Only the AY register port answers a read; nothing else drives
+        # the bus, so the paging latch and AY data port read as 0xFF.
+        if high_byte & 0xC0 == 0xC0:
+            return self.ay.read_reg()
+        return 0xFF
 
     def _screen_bytes(self):
         return self.ram.current_screen

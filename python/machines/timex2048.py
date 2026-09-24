@@ -76,7 +76,7 @@ class Timex2048Machine:
                 value, self.tape_pulser.read_ear(self.global_tstates))
         return value
 
-    def _write_port_fe(self, value):
+    def _write_port_fe(self, value, high_byte=0):
         self.screen.set_border(value & 0x07)
         self.beeper.set_speaker((value >> 4) & 1, self.cpu.tstates)
 
