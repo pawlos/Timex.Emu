@@ -37,11 +37,23 @@ class tests_save_48k(unittest.TestCase):
     def tearDown(self):
         os.unlink(self.path)
 
-    def test_header_carries_pc_so_it_reads_as_version_1(self):
-        self.assertEqual(0x8A42, self.raw[6] | (self.raw[7] << 8))
+    def test_header_pc_is_zero_so_it_reads_as_version_3(self):
+        self.assertEqual(0, self.raw[6] | (self.raw[7] << 8))
+        self.assertEqual(54, self.raw[30] | (self.raw[31] << 8))
+        self.assertEqual(0x8A42, self.raw[32] | (self.raw[33] << 8))
 
-    def test_file_is_header_plus_48k_of_ram(self):
-        self.assertEqual(30 + 49152, len(self.raw))
+    def test_hardware_mode_is_48k(self):
+        self.assertEqual(0, self.raw[34])
+
+    def test_file_is_headers_plus_three_uncompressed_pages(self):
+        self.assertEqual(30 + 2 + 54 + 3 * (3 + 16384), len(self.raw))
+        offset = 32 + 54
+        pages = []
+        for _ in range(3):
+            self.assertEqual(0xFFFF, self.raw[offset] | (self.raw[offset + 1] << 8))
+            pages.append(self.raw[offset + 2])
+            offset += 3 + 16384
+        self.assertEqual([8, 4, 5], pages)
 
     def test_border_and_r_bit_share_the_flags_byte(self):
         self.assertEqual(5, (self.raw[12] >> 1) & 0x07)
@@ -66,3 +78,14 @@ class tests_save_48k(unittest.TestCase):
         self.assertEqual(0x11, loaded.ram[0x4000])
         self.assertEqual(0x22, loaded.ram[0x8000])
         self.assertEqual(0x33, loaded.ram[0xFFFF])
+
+    def test_round_trip_with_pc_zero(self):
+        # PC=0 in a v1 header is the marker for a v2/v3 header, so a v1
+        # file saved at PC 0 was misparsed. v3 keeps the PC elsewhere.
+        self.cpu.pc = 0
+        save_z80(self.path, self.cpu, border=5)
+        loaded = CPU(ROM(b'\x00' * 0x4000), RAM())
+        load_z80(self.path, loaded)
+        self.assertEqual(0, loaded.pc)
+        self.assertEqual(0x6000, loaded.SP)
+        self.assertEqual(0x22, loaded.ram[0x8000])

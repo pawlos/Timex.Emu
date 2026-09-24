@@ -59,7 +59,7 @@ python:
   - `F3` — open / close the debugger panel (live registers, disassembly and memory)
   - `F5` — soft reset (clears RAM, reloads ROM, rewinds tape)
   - `F6` — tape play/stop (for multi-load games)
-  - `F8` — save state to .z80 file (load back with `--z80=state_xxxx.z80`); with the debugger panel open this steps over instead, and `Ctrl+F8` saves
+  - `F8` — save state to a .z80 v3 file (load back with `--z80=state_xxxx.z80`); with the debugger panel open this steps over instead, and `Ctrl+F8` saves
   - `F11` — toggle CRT scanline filter
   - `F12` — save screenshot as PNG
   - `Tab` (hold) — turbo mode (fast-forward)

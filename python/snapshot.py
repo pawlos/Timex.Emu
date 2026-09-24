@@ -164,10 +164,15 @@ def load_z80(filename, cpu, ay=None):
 
 
 def save_z80(filename, cpu, border=7):
-    """Write a 48K .z80 v1 snapshot: RAM 0x4000-0xFFFF, uncompressed."""
+    """Write a 48K .z80 v3 snapshot: RAM 0x4000-0xFFFF as three
+    uncompressed pages. v1 would be smaller, but it stores the PC where
+    0 means "a v2/v3 header follows", so a state saved at PC 0 misloads."""
     with open(filename, 'wb') as f:
-        f.write(_v1_header(cpu, border, pc=cpu.pc))
-        f.write(bytes(cpu.ram[addr] for addr in range(0x4000, 0x10000)))
+        f.write(_v1_header(cpu, border, pc=0))
+        f.write(_v3_extra_header(cpu, hw_mode=0))
+        for page, base in ((8, 0x4000), (4, 0x8000), (5, 0xC000)):
+            f.write(bytes([0xFF, 0xFF, page]))  # uncompressed page block
+            f.write(bytes(cpu.ram[addr] for addr in range(base, base + 0x4000)))
 
     print("[+] State saved: {}".format(filename))
 
@@ -210,6 +215,24 @@ def _v1_header(cpu, border, pc=0):
     return header
 
 
+def _v3_extra_header(cpu, hw_mode, port_7ffd=0, ay=None):
+    """The length word plus the 54-byte v3 extension that follows the v1
+    header. hw_mode 0 is a plain 48K, 4 a plain 128K."""
+    extra = bytearray(54)
+    extra[0] = cpu.pc & 0xFF          # byte 32: the real PC
+    extra[1] = cpu.pc >> 8
+    extra[2] = hw_mode                # byte 34: hardware mode
+    extra[3] = port_7ffd              # byte 35: last OUT to 0x7FFD
+    extra[4] = 0                      # byte 36: Interface 1 ROM not paged
+    if ay is not None:
+        extra[5] = 0x04               # byte 37: AY sound in use
+        extra[6] = ay.selected & 0x0F  # byte 38: last OUT to 0xFFFD
+        extra[7:23] = bytes(ay.regs)   # bytes 39-54: AY registers
+    # bytes 55-85 (T-state counter, MGT/Multiface, keyboard mappings) stay
+    # zero: loaders tolerate it and none of it applies here.
+    return bytes([len(extra) & 0xFF, len(extra) >> 8]) + bytes(extra)
+
+
 def save_z80_128(filename, cpu, border=7, ay=None):
     """Write a 128K .z80 v3 snapshot: 8 RAM banks, the 0x7FFD paging
     latch and the AY state. Pages are stored uncompressed (length
@@ -222,22 +245,10 @@ def save_z80_128(filename, cpu, border=7, ay=None):
     port_7ffd = (ram.page_select & 0x07) | (ram.screen_select << 3) \
         | (ram.rom_select << 4) | (0x20 if ram.paging_locked else 0)
 
-    extra = bytearray(54)
-    extra[0] = cpu.pc & 0xFF          # byte 32: the real PC
-    extra[1] = cpu.pc >> 8
-    extra[2] = 4                      # byte 34: hardware mode, 128K
-    extra[3] = port_7ffd              # byte 35: last OUT to 0x7FFD
-    extra[4] = 0                      # byte 36: Interface 1 ROM not paged
-    extra[5] = 0x04                   # byte 37: AY sound in use
-    if ay is not None:
-        extra[6] = ay.selected & 0x0F  # byte 38: last OUT to 0xFFFD
-        extra[7:23] = bytes(ay.regs)   # bytes 39-54: AY registers
-    # bytes 55-85 (T-state counter, MGT/Multiface, keyboard mappings) stay
-    # zero: loaders tolerate it and none of it applies here.
+    extra = _v3_extra_header(cpu, hw_mode=4, port_7ffd=port_7ffd, ay=ay)
 
     with open(filename, 'wb') as f:
         f.write(_v1_header(cpu, border, pc=0))
-        f.write(bytes([len(extra) & 0xFF, len(extra) >> 8]))
         f.write(extra)
         for bank in range(8):
             f.write(bytes([0xFF, 0xFF, bank + 3]))  # uncompressed page block
