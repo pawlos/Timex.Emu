@@ -213,13 +213,17 @@ class CPU(object):
         self.mcycles = 0
 
     def __init__(self,
-                 rom=ROM(),
-                 ram=RAM(),
-                 logger=EmptyLogger(),
-                 debugger=EmptyDebugger()):
+                 rom=None,
+                 ram=None,
+                 logger=None,
+                 debugger=None):
+        # Built per instance: a default created once in the signature
+        # would be shared by every CPU made without one.
+        rom = rom if rom is not None else ROM()
+        ram = ram if ram is not None else RAM()
 
-        self.logger = logger
-        self.debugger = debugger
+        self.logger = logger if logger is not None else EmptyLogger()
+        self.debugger = debugger if debugger is not None else EmptyDebugger()
 
         self.io = IOPorts()
 

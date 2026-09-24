@@ -71,8 +71,7 @@ class BankedRAM:
 
     def clear(self):
         for p in self.pages:
-            for i in range(PAGE_SIZE):
-                p[i] = 0
+            p[:] = bytes(PAGE_SIZE)  # in place: pages keep their identity
 
     @property
     def current_screen(self):

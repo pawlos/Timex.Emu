@@ -125,6 +125,13 @@ class tests_cpu(unittest.TestCase):
         print('{:04x}: AF: {:04x}, WZ: {:04x}, BC: {:04x}, DE: {:04x}, HL: {:04x}, SP: {:04x}, IX: {:04x}, IY: {:04x}'.format(
             cpu.prev_pc, cpu.AF, cpu.WZ, cpu.BC, cpu.DE, cpu.HL, cpu.SP, cpu.IX, cpu.IY))
 
+    def test_cpus_built_without_memory_do_not_share_ram(self):
+        first = CPU()
+        second = CPU()
+        first.ram[0x8000] = 0x5A
+        self.assertIsNot(first.ram, second.ram)
+        self.assertEqual(0x00, second.ram[0x8000])
+
 def suite():
     return unittest.TestLoader().discover(".", pattern="tests_*.py")
 
