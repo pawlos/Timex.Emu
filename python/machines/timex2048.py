@@ -186,6 +186,7 @@ class Timex2048Machine:
         self.cpu.ram.clear()
         if self.rom:
             self.cpu.ram.load(self.rom)
+        self.beeper.reset()
         if self.tape_loader:
             self.tape_loader.rewind()
             self.cpu.debugger.setHook(LD_BYTES, self.tape_loader.hook)

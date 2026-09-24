@@ -215,5 +215,21 @@ class tests_ay8910(unittest.TestCase):
             self.assertEqual(0, s)
 
 
+class tests_ay8910_reset(unittest.TestCase):
+
+    def test_reset_silences_and_clears_state(self):
+        ay = AY8910()
+        for reg, value in ((0, 0x40), (7, 0x38), (8, 0x0F), (13, 0x0E)):
+            ay.write_reg_select(reg)
+            ay.write_reg_data(value)
+        ay.render(200)
+        ay.reset()
+        self.assertEqual(bytes(16), bytes(ay.regs))
+        self.assertEqual(0, ay.selected)
+        self.assertEqual(1, ay._lfsr)
+        self.assertEqual(0, ay._env_level)
+        self.assertFalse(any(ay.render(200)))
+
+
 if __name__ == '__main__':
     unittest.main()

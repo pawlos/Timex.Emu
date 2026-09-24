@@ -29,9 +29,13 @@ AY_VOLUME_TABLE = tuple(v // 6 for v in _RAW_AY)
 
 class AY8910:
     def __init__(self, sample_rate=44100):
+        self.sample_rate = sample_rate
+        self.reset()
+
+    def reset(self):
+        """Power-on state: all registers zero, so every channel is silent."""
         self.regs = bytearray(NUM_REGS)
         self.selected = 0
-        self.sample_rate = sample_rate
         self._phase = [0.0, 0.0, 0.0]
         self._output = [0, 0, 0]
         self._noise_phase = 0.0

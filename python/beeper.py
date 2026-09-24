@@ -24,6 +24,10 @@ class Beeper:
         self.speaker_state = 0
         self.speaker_toggles = []
 
+    def reset(self):
+        self.speaker_state = 0
+        self.speaker_toggles = []
+
     def set_speaker(self, state, tstates):
         self.speaker_state = state
         self.speaker_toggles.append((tstates, state))

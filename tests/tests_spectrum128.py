@@ -105,5 +105,18 @@ class tests_spectrum128_port_reads(unittest.TestCase):
         self.assertEqual(0xFF, cpu.A)
 
 
+class tests_spectrum128_reset(unittest.TestCase):
+
+    def test_reset_silences_ay_and_beeper(self):
+        cpu, _, machine = make_machine(b'\x00')
+        machine.ay.write_reg_select(8)
+        machine.ay.write_reg_data(0x0F)
+        machine.beeper.set_speaker(1, 100)
+        machine.reset()
+        self.assertEqual(bytes(16), bytes(machine.ay.regs))
+        self.assertEqual(0, machine.beeper.speaker_state)
+        self.assertEqual([], machine.beeper.speaker_toggles)
+
+
 if __name__ == '__main__':
     unittest.main()

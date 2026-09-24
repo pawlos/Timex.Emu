@@ -235,6 +235,8 @@ class Spectrum128Machine:
         self.ram.page_select = 0
         self.ram.screen_select = 0
         self.ram.paging_locked = False
+        self.ay.reset()
+        self.beeper.reset()
         if self.tape_loader:
             self.tape_loader.rewind()
             self.cpu.debugger.setHook(LD_BYTES, self.tape_loader.hook)
